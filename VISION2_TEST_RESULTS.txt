@@ -1,0 +1,9 @@
+Aiden Image Hub 2.0 / Vision 2 verification
+- Trained eight original 256 × 256 conditional neural generators: tree, forest, mountains, sunset, lake, desert, ocean, city. Total training images 2,304; held-out synthetic images 384; 1,600 optimization steps per model.
+- Quantized-model held-out aggregate RGB RMSE: 0.04333 (0–1 scale). All eight beat their unconditional mean-image baseline. This is a synthetic reconstruction check, not a photo-realism or image quality benchmark.
+- Real JavaScript inference exercised every model, distinct model/seed/time/weather outputs, deterministic seeds, strict prompt parsing, SHA-256 corruption rejection and remote path rejection.
+- Actual Canvas PNG encoding and decoding verified all eight native 256 × 256 outputs and both 512/768 upscaled sizes.
+- Simulated DOM/IndexedDB UI integration passed generation, existing Vision Mini, old procedural generation, seed-preserving refinement, new random variation, non-destructive pixel editor, catalog merge, ZIP export and model registration.
+- Core publication CRC/path tests passed, including new .i8 model format. Four local HTTP bridge tests passed, including all twelve trained model weight files, catalog files, hashes, local access controls and mocked GPU requests.
+- Preview contact sheet visually inspected. Some images have ghosting/blur and stylized subject limits. Resolution increase does not imply photorealistic quality.
+- Live GitHub Pages 2.0 deployment and actual browser visual testing are not yet verified. The archive is an upgrade for an existing 1.1.1 site; prior site assets, device drafts and public manifest are deliberately preserved. SDXL generation still requires actual local GPU model installation, not tested here.

@@ -1,0 +1,277 @@
+{
+  "schema": 2,
+  "id": "aiden-vision2-v1",
+  "width": 256,
+  "height": 256,
+  "description": "Eight original conditional neural generators trained on synthetic scenes",
+  "encoding": "int8-per-tensor-scale",
+  "subjects": [
+    "tree",
+    "forest",
+    "mountains",
+    "sunset",
+    "lake",
+    "desert",
+    "ocean",
+    "city"
+  ],
+  "times": [
+    "day",
+    "dusk",
+    "night"
+  ],
+  "weather": [
+    "clear",
+    "cloudy"
+  ],
+  "models": [
+    {
+      "id": "aiden-vision2-tree-v1",
+      "subject": "tree",
+      "weight_file": "vision2-tree-v1.i8",
+      "dims": [
+        11,
+        96,
+        96,
+        32
+      ],
+      "bytes": 6501632,
+      "sha256": "0dec59271d7452cb7a056e0052ec816d779eca93c260571aa653589a9d259605",
+      "scales": [
+        0.015396413840646819,
+        0.0019001785929747455,
+        0.010058089504091759,
+        0.0015343833626724603,
+        0.008715727197842336,
+        0.0010453659718430888,
+        0.004317642666223481,
+        0.0020888358589232436
+      ],
+      "training": {
+        "samples": 288,
+        "held_out_samples": 48,
+        "steps": 1600,
+        "held_out_rgb_rmse": 0.0329,
+        "mean_image_baseline_rmse": 0.15702
+      }
+    },
+    {
+      "id": "aiden-vision2-forest-v1",
+      "subject": "forest",
+      "weight_file": "vision2-forest-v1.i8",
+      "dims": [
+        11,
+        96,
+        96,
+        32
+      ],
+      "bytes": 6501632,
+      "sha256": "698737ef46b1903b6321fa1298afa14b6f80bac1c2acc0231eeb124b5b8ff017",
+      "scales": [
+        0.014983704709631252,
+        0.0019195755635659526,
+        0.00992342524641142,
+        0.0009089728274683315,
+        0.008153827171626054,
+        0.0008984667461688124,
+        0.004317642666223481,
+        0.0020574305470534198
+      ],
+      "training": {
+        "samples": 288,
+        "held_out_samples": 48,
+        "steps": 1600,
+        "held_out_rgb_rmse": 0.0382,
+        "mean_image_baseline_rmse": 0.15472
+      }
+    },
+    {
+      "id": "aiden-vision2-mountains-v1",
+      "subject": "mountains",
+      "weight_file": "vision2-mountains-v1.i8",
+      "dims": [
+        11,
+        96,
+        96,
+        32
+      ],
+      "bytes": 6501632,
+      "sha256": "84fef5bfb43534137bac715a66487c89b69ff1fa33393df1abc1b4a179492734",
+      "scales": [
+        0.016538009868832085,
+        0.0023293028196950598,
+        0.009121233084070401,
+        0.0012687341434749093,
+        0.007834111611674152,
+        0.0014003600895874143,
+        0.0053359894301947645,
+        0.0020457527299565592
+      ],
+      "training": {
+        "samples": 288,
+        "held_out_samples": 48,
+        "steps": 1600,
+        "held_out_rgb_rmse": 0.03573,
+        "mean_image_baseline_rmse": 0.15577
+      }
+    },
+    {
+      "id": "aiden-vision2-sunset-v1",
+      "subject": "sunset",
+      "weight_file": "vision2-sunset-v1.i8",
+      "dims": [
+        11,
+        96,
+        96,
+        32
+      ],
+      "bytes": 6501632,
+      "sha256": "07898ad12439a0a4ebab9cbaf3b8e4c5fdfa77f75e6d3321435894a90043bc82",
+      "scales": [
+        0.015203719064006655,
+        0.001583841255330664,
+        0.010749490242304765,
+        0.000957901083578275,
+        0.008979638730447123,
+        0.0006295861456337876,
+        0.004317642666223481,
+        0.002056149985846572
+      ],
+      "training": {
+        "samples": 288,
+        "held_out_samples": 48,
+        "steps": 1600,
+        "held_out_rgb_rmse": 0.0279,
+        "mean_image_baseline_rmse": 0.16834
+      }
+    },
+    {
+      "id": "aiden-vision2-lake-v1",
+      "subject": "lake",
+      "weight_file": "vision2-lake-v1.i8",
+      "dims": [
+        11,
+        96,
+        96,
+        32
+      ],
+      "bytes": 6501632,
+      "sha256": "9d62fceea611c2012b4af4364ace79dc43a695dccde6a71589358ad7cf27ab80",
+      "scales": [
+        0.01841045176889014,
+        0.00213442543360192,
+        0.00849271196080005,
+        0.0013512265025161384,
+        0.007262213023628775,
+        0.0013110517986177459,
+        0.005340074460337481,
+        0.002076056059889906
+      ],
+      "training": {
+        "samples": 288,
+        "held_out_samples": 48,
+        "steps": 1600,
+        "held_out_rgb_rmse": 0.03496,
+        "mean_image_baseline_rmse": 0.15794
+      }
+    },
+    {
+      "id": "aiden-vision2-desert-v1",
+      "subject": "desert",
+      "weight_file": "vision2-desert-v1.i8",
+      "dims": [
+        11,
+        96,
+        96,
+        32
+      ],
+      "bytes": 6501632,
+      "sha256": "9dfbca20c57a850a3d4f2bfb72f3592df724eda1f47cfb5810186ba7340d13ee",
+      "scales": [
+        0.01502665947741411,
+        0.0018419305405278845,
+        0.010385021450012688,
+        0.0013906481697803408,
+        0.008353169508806364,
+        0.0019491405233623474,
+        0.00438409855985266,
+        0.002036035295546524
+      ],
+      "training": {
+        "samples": 288,
+        "held_out_samples": 48,
+        "steps": 1600,
+        "held_out_rgb_rmse": 0.03629,
+        "mean_image_baseline_rmse": 0.17736
+      }
+    },
+    {
+      "id": "aiden-vision2-ocean-v1",
+      "subject": "ocean",
+      "weight_file": "vision2-ocean-v1.i8",
+      "dims": [
+        11,
+        96,
+        96,
+        32
+      ],
+      "bytes": 6501632,
+      "sha256": "64c26c17008c5290bbf5e1d694e85531c46f00beffa077115628509305be84c6",
+      "scales": [
+        0.01580330518286998,
+        0.0025826605755513107,
+        0.009835831762298824,
+        0.0012136675476089238,
+        0.008806044661153959,
+        0.0012873117848644106,
+        0.004317642666223481,
+        0.0020691139960852195
+      ],
+      "training": {
+        "samples": 288,
+        "held_out_samples": 48,
+        "steps": 1600,
+        "held_out_rgb_rmse": 0.02788,
+        "mean_image_baseline_rmse": 0.17737
+      }
+    },
+    {
+      "id": "aiden-vision2-city-v1",
+      "subject": "city",
+      "weight_file": "vision2-city-v1.i8",
+      "dims": [
+        11,
+        96,
+        96,
+        32
+      ],
+      "bytes": 6501632,
+      "sha256": "d5c882d8f31e7953f62f7ac3a560f640bb0435633e27a7754f82269b206dc574",
+      "scales": [
+        0.018121794452817423,
+        0.0015204453796852293,
+        0.012241346629585807,
+        0.0013949944982378502,
+        0.00918489741528128,
+        0.0014461750589956448,
+        0.004317642666223481,
+        0.0020810743485848737
+      ],
+      "training": {
+        "samples": 288,
+        "held_out_samples": 48,
+        "steps": 1600,
+        "held_out_rgb_rmse": 0.0843,
+        "mean_image_baseline_rmse": 0.16662
+      }
+    }
+  ],
+  "training": {
+    "samples": 2304,
+    "held_out_samples": 384,
+    "seed": 42420,
+    "steps_per_model": 1600,
+    "held_out_rgb_rmse": 0.04333,
+    "source": "Original synthetic scenes; no downloaded training data"
+  }
+}
