@@ -7,7 +7,11 @@
  let manifestPromise=null;const cache=new Map();
  function parse(prompt){
   if(typeof prompt!=="string")return null;
-  const q=prompt.trim().toLowerCase().replace(/[.!?]+$/,"").replace(/\s+/g," ");
+  // Image Hub accepts a subject description or an Aiden-style image command.
+  // Keep the actual subject grammar strict: do not silently drop unsupported details.
+  const normalized=prompt.trim().toLowerCase().replace(/[.!?]+$/,"").replace(/\s+/g," ");
+  const command=normalized.match(/^(?:please\s+)?(?:(?:(?:can|could|would|will) you|i (?:want|would like) you to)\s+)?(?:please\s+)?(?:generate|create|make|draw|render|produce)\s+(?:(?:me|for me)\s+)?(?:(?:an?|the)\s+)?(?:(?:neural|model[- ]generated)\s+)?(?:image|illustration|picture)(?:\s+(?:of|showing|depicting))?\s+(.+)$/);
+  const q=command?command[1]:normalized.replace(/^neural\s*:\s*/,"");
   const m=q.match(/^(?:(?:a|an|the|some)\s+)?(?:(simple|beautiful|pine)\s+)?(tree|forest|trees|mountain|mountains|sunset)(?:\s+(?:at|in|during)\s+(?:the\s+)?(day|daylight|morning|dusk|sunset|night))?$/);
   if(!m||m[1]==="pine"&&!["forest","trees"].includes(m[2]))return null;
   const subject=m[2]==="trees"?"forest":m[2]==="mountain"?"mountains":m[2];
