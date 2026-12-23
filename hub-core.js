@@ -2,7 +2,7 @@
 (function(root){
  "use strict";
  const MiB=1024*1024,FILE_LIMIT=24*MiB,IMAGE_LIMIT=8*MiB,PACKAGE_LIMIT=150*MiB;
- const allowedModel=/\.(?:safetensors|onnx|gguf|json|bin|pt|pth|ckpt|tflite|npz|weights|i16)$/i;
+ const allowedModel=/\.(?:safetensors|onnx|gguf|json|bin|pt|pth|ckpt|tflite|npz|weights|i16|i8)$/i;
  const allowedImage=/\.(?:png|jpe?g|webp)$/i;
  const idPattern=/^[a-f0-9]{32}$/;
  const str=(x,n)=>typeof x==="string"?x.slice(0,n):"";

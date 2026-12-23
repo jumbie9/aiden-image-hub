@@ -24,7 +24,7 @@ function actions(r){
  const row=el("div",undefined,"actions");
  if(r.path||r.url){const a=el("a",r.kind==="image"?"Download":"Download / open","button secondary");a.href=href(r);if(r.path)a.download=r.path.split("/").pop().replace(/^[a-f0-9]{32}-/,"");else{a.target="_blank";a.rel="noopener noreferrer"}row.append(a)}
  if(r.isPublic){row.append(btn("Copy URL",async()=>{try{await navigator.clipboard.writeText(r.path?new URL(r.path,location.href).href:r.url);say("Public URL copied.")}catch{say("Clipboard unavailable. Use the download link instead.")}}))}
- else{row.append(btn(r.staged?"Unstage":"Stage",()=>stage(r)),btn("Delete",()=>remove(r),"secondary danger"))}return row;
+ else{row.append(btn(r.staged?"Unstage":"Stage",()=>stage(r)),btn("Delete",()=>remove(r),"secondary danger"))}if(r.kind==="image"){row.append(btn("Adjust image",()=>openEditor(r,"gallery")));if(sceneFromRecord(r))row.append(btn("Refine scene",()=>prepareScene(r,false)))}return row;
 }
 function render(){
  revokeGallery();
@@ -44,12 +44,12 @@ function render(){
  const p=$("publishList");p.replaceChildren();for(const r of queue){const row=el("div",undefined,"queue-row");row.append(el("span",r.name+" · "+r.kind+" · "+C.bytesLabel(r.bytes)),btn("Unstage",()=>stage(r,false)));p.append(row)}if(!p.children.length)empty(p,"Stage an image or model to prepare a publication.");
  $("export").disabled=working||!catalogOK||!queue.length;$("unstageAll").disabled=working||!queue.length;$("clearPublished").disabled=working||!local.some(r=>publicIds().has(r.id));
  $("publishStatus").textContent=catalogOK?"Public catalog loaded. Export includes existing records.":"Public catalog could not be verified. Publication export is disabled to protect existing entries.";
- if(latest){const fresh=local.find(x=>x.id===latest.id);if(fresh)latest=fresh;$("stageLatest").textContent=latest.staged?"Unstage":"Stage for GitHub";$("stageLatest").disabled=publicIds().has(latest.id)}
+ if(latest){const isVision2=!!sceneFromRecord(latest);$("refineLatest").hidden=$("varyLatest").hidden=!isVision2;$("refineLatest").disabled=$("varyLatest").disabled=$("editLatest").disabled=working;const fresh=local.find(x=>x.id===latest.id);if(fresh)latest=fresh;$("stageLatest").textContent=latest.staged?"Unstage":"Stage for GitHub";$("stageLatest").disabled=publicIds().has(latest.id)}
 }
 async function loadCatalog(){try{const r=await fetch("./public-catalog.json",{cache:"no-store"});if(!r.ok)throw Error();const text=await r.text();if(text.length>3*1024*1024)throw Error();pub=C.normalizeCatalog(JSON.parse(text));catalogOK=true}catch{catalogOK=false;say("Public catalog unavailable. Device drafts still work; publishing is disabled.");}render()}
 function view(id){for(const e of document.querySelectorAll(".view"))e.hidden=e.id!==id;for(const b of document.querySelectorAll(".nav")){b.classList.toggle("selected",b.dataset.section===id);b.setAttribute("aria-current",b.dataset.section===id?"page":"false")}}
 for(const b of document.querySelectorAll(".nav"))b.onclick=()=>view(b.dataset.section);
-for(const b of document.querySelectorAll("#examples button"))b.onclick=()=>{$("prompt").value=b.dataset.prompt;$("prompt").focus()};
+for(const b of document.querySelectorAll("#examples button"))b.onclick=()=>{$("prompt").value=b.dataset.prompt;$("sceneTime").value=$("sceneWeather").value="auto";updateScene();$("prompt").focus()};
 $("imageSearch").oninput=$("modelSearch").oninput=$("imageFilter").onchange=render;
 function clearPreview(){if(previewURL)URL.revokeObjectURL(previewURL);previewURL=null;$("previewSurface").replaceChildren(el("div","Generate an image to preview it.","empty-preview"));$("previewActions").hidden=true;$("previewType").textContent="Ready"}
 function preview(record){if(previewURL)URL.revokeObjectURL(previewURL);latest=record;previewURL=URL.createObjectURL(record.blob);const image=el("img");image.src=previewURL;image.alt=record.name;$("previewSurface").replaceChildren(image);$("previewType").textContent=record.method;$("previewInfo").textContent=record.width+" × "+record.height+" · Seed "+(record.seed??"—");$("previewActions").hidden=false;render()}
@@ -95,17 +95,40 @@ async function jsonRequest(path,body,timeout){const controller=new AbortControll
 $("connect").onclick=async()=>{
  if(!localHost()){say("GitHub Pages cannot access a GPU host directly. Run local_hub.py next to this hub on your home computer.");return}
  $("connect").disabled=true;$("engineStatus").textContent="Checking installed engine models…";
- try{const r=await jsonRequest("./api/engine/models",null,15000);engineModels=(r.models||[]).filter(x=>["turbo","sdxl"].includes(x));$("engine").replaceChildren(new Option("Vision Mini · trained neural landscapes","vision-mini"),new Option("Local illustration · no model download","illustration"));for(const model of engineModels)$("engine").add(new Option(model==="turbo"?"SDXL Turbo · own GPU":"SDXL Base · own GPU",model));$("engineStatus").textContent=engineModels.length?"Installed model catalog retrieved. Choose a model to test generation.":"Engine reachable, but no cached image model is listed.";if(engineModels.length)$("hostStatus").textContent="Local bridge · model catalog connected";syncEngine()}catch(e){engineModels=[];$("engine").replaceChildren(new Option("Vision Mini · trained neural landscapes","vision-mini"),new Option("Local illustration · no model download","illustration"));syncEngine();$("engineStatus").textContent=e.message+" Start local_hub.py and your Aiden Engine API."}
+ try{const r=await jsonRequest("./api/engine/models",null,15000);engineModels=(r.models||[]).filter(x=>["turbo","sdxl"].includes(x));resetEngines();for(const model of engineModels)$("engine").add(new Option(model==="turbo"?"SDXL Turbo · own GPU":"SDXL Base · own GPU",model));$("engineStatus").textContent=engineModels.length?"Installed model catalog retrieved. Choose a model to test generation.":"Engine reachable, but no cached image model is listed.";if(engineModels.length)$("hostStatus").textContent="Local bridge · model catalog connected";syncEngine()}catch(e){engineModels=[];resetEngines();syncEngine();$("engineStatus").textContent=e.message+" Start local_hub.py and your Aiden Engine API."}
  finally{$("connect").disabled=false}
 };
-function syncEngine(){const model=$("engine").value,mini=model==="vision-mini",neural=["turbo","sdxl"].includes(model),turbo=model==="turbo";$("neuralControls").hidden=!neural;$("size").disabled=turbo;$("steps").max=turbo?8:40;$("guidance").disabled=turbo;$("negative").disabled=turbo;if(turbo){$("size").value="512x512";$("steps").value=4;$("guidance").value=0;$("negative").value=""}else if(neural){$("steps").value=25;$("guidance").value=5}$("outputSize").textContent=neural?$("size").value.replace("x"," × ")+" PNG":mini?"768 × 512 PNG · 96 × 64 native":"768 × 512 PNG";$("generationNote").textContent=neural?"Your prompt is sent only to the local GPU bridge. Generation may take time.":mini?"Vision Mini predicts pixels using trained weights. Supported: tree, forest, mountains, sunset; day, dusk or night. Not photorealistic.":"Procedural illustrations support trees, forests, mountains, sunsets and sunrises. This is not a neural model."}
+function resetEngines(){const previous=$("engine").value;$("engine").replaceChildren(new Option("Vision 2 · 256 × 256 neural scenes","vision2"),new Option("Vision Mini · trained neural landscapes","vision-mini"),new Option("Local illustration · no model download","illustration"));$("engine").value=["vision2","vision-mini","illustration"].includes(previous)?previous:"vision2"}
+function sceneControls(){return {time:$("sceneTime").value||"auto",weather:$("sceneWeather").value||"auto",size:$("sceneSize").value||"768"}}
+function updateScene(){
+ if($("engine").value!=="vision2")return;
+ const spec=globalThis.AidenVision2?.parse($("prompt").value,sceneControls()),summary=$("sceneSummary");
+ summary.textContent=spec?"Scene: "+AidenVision2.description(spec):"Try a supported scene: tree, forest, mountains, sunset, lake, desert, ocean or city skyline.";
+ summary.classList.toggle("invalid",!spec);
+ const size=sceneControls().size;$("outputSize").textContent=size+" × "+size+" PNG · 256 × 256 native";
+}
+function syncEngine(){const model=$("engine").value,v2=model==="vision2",mini=model==="vision-mini",neural=["turbo","sdxl"].includes(model),turbo=model==="turbo";$("vision2Controls").hidden=!v2;$("neuralControls").hidden=!neural;$("size").disabled=turbo;$("steps").max=turbo?8:40;$("guidance").disabled=turbo;$("negative").disabled=turbo;if(turbo){$("size").value="512x512";$("steps").value=4;$("guidance").value=0;$("negative").value=""}else if(neural){$("steps").value=25;$("guidance").value=5}$("outputSize").textContent=neural?$("size").value.replace("x"," × ")+" PNG":mini?"768 × 512 PNG · 96 × 64 native":"768 × 512 PNG";$("generationNote").textContent=neural?"Your prompt is sent only to the local GPU bridge. Generation may take time.":v2?"Vision 2 predicts 256 × 256 pixels from trained weights. Eight stylized scene types, three times of day and two sky conditions. Size above 256 is upscaled.":mini?"Vision Mini predicts pixels using trained weights. Supported: tree, forest, mountains, sunset; day, dusk or night. Not photorealistic.":"Procedural illustrations support trees, forests, mountains, sunsets and sunrises. This is not a neural model.";updateScene()}
 $("engine").onchange=syncEngine;$("size").onchange=()=>{$("outputSize").textContent=$("size").value.replace("x"," × ")+" PNG"};
+$("prompt").oninput=$("sceneTime").onchange=$("sceneWeather").onchange=$("sceneSize").onchange=updateScene;
+function sceneFromRecord(r){const m=r?.method?.match(/^Vision 2 · (tree|forest|mountains|sunset|lake|desert|ocean|city) \/ (day|dusk|night) \/ (clear|cloudy)$/);return m?{subject:m[1],time:m[2],weather:m[3]}:null}
+function prepareScene(r,vary){
+ const spec=sceneFromRecord(r);if(!spec||working||!globalThis.AidenVision2)return;
+ $("engine").value="vision2";$("prompt").value=AidenVision2.description(spec);$("sceneTime").value=$("sceneWeather").value="auto";$("sceneSize").value=[256,512,768].includes(r.width)?String(r.width):"768";$("seed").value=vary?"":String(r.seed??"");syncEngine();view("create");
+ if(vary)$("generateForm").requestSubmit();else{$("prompt").focus();say("Scene loaded with its original seed. Change time or sky, then generate a new copy.")}
+}
+$("refineLatest").onclick=()=>prepareScene(latest,false);$("varyLatest").onclick=()=>prepareScene(latest,true);
 $("generateForm").onsubmit=async e=>{
  e.preventDefault();if(working)return;const prompt=$("prompt").value.trim(),model=$("engine").value;if(!prompt)return;const seed=$("seed").value===""?crypto.getRandomValues(new Uint32Array(1))[0]:Number($("seed").value);if(!Number.isInteger(seed)||seed<0||seed>4294967295){say("Choose a seed from 0 to 4294967295.");return}
  working=true;$("generate").disabled=$("engine").disabled=$("connect").disabled=true;$("generate").textContent="Generating…";$("previewType").textContent="Generating";render();
  try{
   let blob,method;
-  if(model==="vision-mini"){
+  if(model==="vision2"){
+   if(!globalThis.AidenVision2)throw Error("Vision 2 module missing. Upload the complete upgrade.");
+   $("previewType").textContent="Loading trained model";
+   const result=await AidenVision2.generate(prompt,seed,sceneControls()),data=result.png;
+   blob=new Blob([Uint8Array.from(atob(data.slice(data.indexOf(",")+1)),c=>c.charCodeAt(0))],{type:"image/png"});
+   method="Vision 2 · "+result.spec.subject+" / "+result.spec.time+" / "+result.spec.weather;
+  }else if(model==="vision-mini"){
    if(!globalThis.AidenVisionMini)throw Error("Vision Mini module missing. Upload all upgrade files.");
    $("previewType").textContent="Loading trained model";
    const result=await AidenVisionMini.generate(prompt,seed),data=result.png;
@@ -131,4 +154,50 @@ async function showVisionModels(){
   status.textContent="Catalog verified. Each model's SHA-256 is checked before on-device inference.";
  }catch(e){status.textContent="Model catalog unavailable: "+e.message}
 }
-(async()=>{syncEngine();showVisionModels();if(localHost())$("hostStatus").textContent="Local test · device mode";try{db=await openDB();await refreshLocal()}catch(e){fail(e);$("storageStatus").textContent="Device storage unavailable.";$("generate").disabled=$("addModel").disabled=$("imageUpload").disabled=true}await loadCatalog()})();
+async function showVision2Models(){
+ const panel=$("vision2Models"),status=$("vision2CatalogStatus");
+ try{const m=await AidenVision2.catalog();panel.replaceChildren();
+  for(const r of m.models){const item=el("article",undefined,"model-item"),body=el("div");body.append(el("h3",r.subject[0].toUpperCase()+r.subject.slice(1)),el("p",C.bytesLabel(r.bytes)+" · "+r.training.samples+" training scenes · int8 weights"),el("p",r.id));
+   const row=el("div",undefined,"actions"),link=el("a","Download weights","button secondary");link.href=new URL(r.weight_file,location.href).href;link.download=r.weight_file;
+   row.append(btn("Use model",()=>{$("engine").value="vision2";$("prompt").value=AidenVision2.description({subject:r.subject,time:"dusk",weather:"clear"});$("sceneTime").value=$("sceneWeather").value="auto";syncEngine();view("create");$("prompt").focus()}),link);item.append(body,row);panel.append(item)}
+  status.textContent="Catalog verified. Each downloaded model is checked against its SHA-256 digest.";
+ }catch(e){status.textContent="Vision 2 catalog unavailable: "+e.message}
+}
+// Image editing works on actual pixels from a same-origin public image or a private
+// device draft. The source remains unchanged and edited copies are never auto-published.
+let editorSource=null,editorRecord=null,editorBack="gallery",editorSequence=0,editorLoading=false;
+function adjustPixels(pixels,brightness,contrast,saturation){
+ const b=brightness/100,c=contrast/100,s=saturation/100;
+ for(let i=0;i<pixels.length;i+=4){
+  const r=pixels[i],g=pixels[i+1],b0=pixels[i+2],gray=.2126*r+.7152*g+.0722*b0;
+  for(let k=0;k<3;k++){const v=(gray+(pixels[i+k]-gray)*s)*b;pixels[i+k]=Math.max(0,Math.min(255,(v-128)*c+128))}
+ }return pixels;
+}
+function resetAdjustments(){$("brightness").value=$("contrast").value=$("saturation").value="100"}
+function drawEditor(){
+ if(!editorSource)return;
+ const canvas=$("editCanvas"),ctx=canvas.getContext("2d");ctx.putImageData(editorSource,0,0);
+ const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);adjustPixels(pixels.data,Number($("brightness").value),Number($("contrast").value),Number($("saturation").value));ctx.putImageData(pixels,0,0);
+}
+async function openEditor(r,back){
+ if(!r||working||editorLoading)return;
+ const seq=++editorSequence;editorLoading=true;$("saveEdit").disabled=true;
+ let bitmap;
+ try{
+  const blob=r.blob||await (async()=>{const u=new URL(r.path,location.href);if(u.origin!==new URL(location.href).origin)throw Error("Only same-site gallery images can be edited.");const resp=await fetch(u,{credentials:"same-origin"});if(!resp.ok)throw Error("Image unavailable.");return resp.blob()})();
+  const validated=await checkedImage(blob);bitmap=await createImageBitmap(validated.blob);if(seq!==editorSequence)return;
+  const canvas=$("editCanvas");canvas.width=bitmap.width;canvas.height=bitmap.height;
+  const ctx=canvas.getContext("2d");if(!ctx)throw Error("Canvas unavailable.");ctx.drawImage(bitmap,0,0);editorSource=ctx.getImageData(0,0,canvas.width,canvas.height);editorRecord=r;editorBack=back;resetAdjustments();drawEditor();$("editorInfo").textContent=canvas.width+" × "+canvas.height;$("saveEdit").disabled=false;view("editor");
+ }catch(e){fail(e)}finally{bitmap?.close();editorLoading=false}
+}
+$("editLatest").onclick=()=>openEditor(latest,"create");
+$("closeEditor").onclick=()=>{editorSequence++;editorSource=null;editorRecord=null;view(editorBack)};
+$("brightness").oninput=$("contrast").oninput=$("saturation").oninput=drawEditor;
+$("resetEditor").onclick=()=>{resetAdjustments();drawEditor()};
+$("saveEdit").onclick=async()=>{
+ if(!editorSource||!editorRecord||working)return;
+ working=true;$("saveEdit").disabled=true;
+ try{const source=editorRecord,canvas=$("editCanvas"),data=canvas.toDataURL("image/png"),blob=new Blob([Uint8Array.from(atob(data.slice(data.indexOf(",")+1)),c=>c.charCodeAt(0))],{type:"image/png"});const rec=await addImage(blob,"Edited "+source.name,source.prompt||"","Local pixel adjustments",source.seed);preview(rec);editorSource=null;editorRecord=null;view("create");say("Edited copy saved. The source image is unchanged.")}
+ catch(e){fail(e)}finally{working=false;$("saveEdit").disabled=false;render()}
+};
+(async()=>{syncEngine();showVisionModels();showVision2Models();if(localHost())$("hostStatus").textContent="Local test · device mode";try{db=await openDB();await refreshLocal()}catch(e){fail(e);$("storageStatus").textContent="Device storage unavailable.";$("generate").disabled=$("addModel").disabled=$("imageUpload").disabled=true}await loadCatalog()})();
