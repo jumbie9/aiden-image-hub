@@ -23,12 +23,17 @@ class TestBridge(unittest.TestCase):
         req=urllib.request.Request(self.base+"/api/engine/generate",data=json.dumps(body).encode(),headers={"Origin":origin or self.base,"Content-Type":"application/json","X-Aiden-Hub":"1"})
         return urllib.request.urlopen(req,timeout=5)
     def test_static(self):
-        with self.get("/") as r:self.assertIn(b"Aiden Image Hub 1.0",r.read())
-        for p in ("style.css","hub-core.js","hub.js","browser_images.js","public-catalog.json"):
+        with self.get("/") as r:self.assertIn(b"Aiden Image Hub 1.1",r.read())
+        for p in ("style.css","hub-core.js","hub.js","browser_images.js","public-catalog.json","vision-mini.js","vision-mini-v1.json","vision-test-contact-sheet.png"):
             with self.get("/"+p+"?v=1") as r:self.assertTrue(r.read())
         catalog=json.loads((ROOT/"public-catalog.json").read_text())
         for x in catalog["images"]+catalog["models"]:
             with self.get("/"+x["path"]) as r:self.assertEqual(len(r.read()),x["bytes"])
+        import hashlib
+        with self.get("/vision-mini-v1.json") as r: manifest=json.load(r)
+        for model in manifest["models"]:
+            with self.get("/"+model["weight_file"]) as r:
+                data=r.read();self.assertEqual(len(data),model["bytes"]);self.assertEqual(hashlib.sha256(data).hexdigest(),model["sha256"])
         for p in ("/local_hub.py","/tests/test_bridge.py","/../README.md"):
             with self.assertRaises(urllib.error.HTTPError) as e:self.get(p)
             self.assertEqual(e.exception.code,404)

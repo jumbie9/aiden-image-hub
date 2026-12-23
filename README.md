@@ -1,14 +1,26 @@
-# Aiden Image Hub 1.0
+# Aiden Image Hub 1.1 — Vision Mini
 
 A separate, original image/model catalog and static test interface for Aiden Aether. No OpenRouter, Cloudflare Workers AI, Hugging Face inference API, paid API key, build system or package installation is required for the procedural browser features.
+
+## Upgrade an existing Image Hub 1.0 (recommended)
+
+**Do not delete your existing repository.** Extract the 1.1 upgrade ZIP and upload its contents to the root of the existing `aiden-image-hub` repository. The upgrade deliberately does **not** include `public-catalog.json` or the existing `assets/` directory, so published records and images are preserved. If you have not installed 1.0 yet, install 1.0 first. Commit, wait for Pages, then Ctrl+F5. The title should be Aiden Image Hub 1.1.
+
+### Vision Mini: real trained local models
+
+Choose **Vision Mini · trained neural landscapes** in Create image (the new default). Enter "A tree at sunset", "A pine forest at night", "Mountains at dusk", or "Sunset". Click Generate image. Each scene model is ~1.2 MiB, downloaded only when used from your own GitHub Pages repository. The SHA-256 digest is validated before inference. The runtime uses learned int16 weights, two nonlinear hidden layers and a learned RGB output basis; no WebGPU, language model, paid image API, or remote inference. It uses CPU JavaScript. Native 96×64 pixels are upscaled to 768×512 PNG; images are intentionally small, soft stylized landscapes. Unsupported subjects are rejected. This is not SDXL, a diffusion model, or a general photorealistic generator.
+
+The four subject models were trained on 1,344 original synthetic scenes and evaluated on 144 separately generated held-out scenes; aggregate held-out RGB RMSE is 0.03689 on a 0–1 scale. That is a reconstruction/generalization check against the synthetic teacher, not a measure of photographic realism or broad prompt competence. The training source is `train_vision.py`; optional retraining requires NumPy and Pillow. View examples and download weights in Model library. Use the same seed and controls for repeatable output.
+
+The prior procedural engine is still available via the generation-engine selector. The existing publication queue, local draft library, gallery, and external SDXL bridge remain available. Neural images use the same stage/export workflow.
 
 ## 1. GitHub Pages setup (use this at work)
 
 1. Open https://github.com/new and create a **Public** repository named `aiden-image-hub`. Initialize with a README if needed to access uploads. Do not add secrets or private assets to a public repository.
 2. Extract the supplied ZIP. In your repository, click **Add file → Upload files**. Drag the **contents** of the extracted folder (including the `assets` directory) into the upload area. `index.html`, `hub.js`, `hub-core.js`, `browser_images.js`, `style.css`, `public-catalog.json`, `.nojekyll` and the assets folder must be at repository root. The optional Python bridge and test files may remain in the repository; they do not run on Pages. Do not upload the ZIP itself. Check that filenames have only one extension. If GitHub's upload picker hides .nojekyll, create that empty file manually at the repository root.
 3. Commit to main. Go to **Settings → Pages**. Under Build and deployment, Source = **Deploy from a branch**, Branch = **main**, Folder = **/ (root)**. Save.
-4. Wait for the Pages deployment to succeed. Open the URL shown by GitHub. For Rohan's account and the suggested repository name, it should be https://jumbie9.github.io/aiden-image-hub/ (only after deployment). Refresh Ctrl+F5. The title should be Aiden Image Hub 1.0.
-5. In Image gallery, you should see the packaged sample forest illustration. Test Download and Copy URL. In Model library, download the sample scene presets JSON. It is a reference configuration, **not** a neural model.
+4. Wait for the Pages deployment to succeed. Open the URL shown by GitHub. For Rohan's account and the suggested repository name, it should be https://jumbie9.github.io/aiden-image-hub/ (only after deployment). Refresh Ctrl+F5. The original installation title is Aiden Image Hub 1.0; after the upgrade it is 1.1.
+5. In the 1.0 installation, Image gallery should show the packaged sample forest illustration. Test Download and Copy URL. In Model library, download the sample scene presets JSON. It is a reference configuration, **not** a neural model.
 
 ### Test generation and publishing
 

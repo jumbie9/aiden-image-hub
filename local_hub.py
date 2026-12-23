@@ -9,7 +9,7 @@ from urllib.parse import unquote, urlsplit
 
 ROOT=Path(__file__).resolve().parent
 MAX_RESPONSE=16*1024*1024
-STATIC={"index.html","style.css","hub.js","hub-core.js","browser_images.js","public-catalog.json"}
+STATIC={"index.html","style.css","hub.js","hub-core.js","browser_images.js","public-catalog.json","vision-mini.js","vision-mini-v1.json","vision-test-contact-sheet.png",*(f"vision-mini-{x}-v1.i16" for x in ("tree","forest","mountains","sunset"))}
 ASSET_RE=re.compile(r"assets/(?:images|models)/[a-f0-9]{32}-[A-Za-z0-9_.-]{1,100}")
 LOCK=threading.Lock()
 

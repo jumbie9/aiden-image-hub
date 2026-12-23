@@ -1,6 +1,7 @@
-Aiden Image Hub 1.0 — verification
-PASS: Node core validation, demo catalog paths and sizes, HTTPS link validation, manifest merge, staging, CRC and ZIP traversal rejection.
-PASS: Node simulated UI + IndexedDB + canvas generation route + publication export.
-PASS: Python HTTP bridge tests (4): actual loopback server routes, static assets including sample files, mocked model catalog and image generation, request and origin restrictions, missing-key behavior.
-PASS: Publication ZIP opened using Python zipfile and contained merged previous records plus new entries, CRC checks passed.
-LIMIT: Browser rendering and real Canvas generation were not verified in a physical browser in this environment (Chromium executable unavailable). UI tests simulate DOM, IndexedDB, Canvas output. GPU engine calls were mocked. GitHub Pages deployment and real neural inference require user testing.
+Aiden Image Hub 1.1 / Vision Mini verification
+- Four original scene-specific models trained on 1,344 synthetic images; 144 held-out. Quantized-model held-out RGB RMSE 0.03689 (0–1), not a photorealism metric.
+- Real learned weights: 4 × 1,243,264 bytes, SHA-256 verified. Actual JavaScript inference passes deterministic seed, distinct scene/time/seed and corrupted-byte rejection tests.
+- Real HTTP local bridge tests: 4 passed, including serving all weights with correct digest, static routes, auth bridge validation and mock SDXL requests.
+- Node core publication tests and simulated DOM/IndexedDB/Canvas workflow pass; the neural route uses actual model files and inference, Canvas/DOM simulated.
+- View vision-test-contact-sheet.png for examples produced from real held-out quantized model inference.
+- No actual new 1.1 live deployment or visual browser test was performed. SDXL inference requires a separately installed GPU engine.

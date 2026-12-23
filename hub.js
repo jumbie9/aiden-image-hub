@@ -95,20 +95,40 @@ async function jsonRequest(path,body,timeout){const controller=new AbortControll
 $("connect").onclick=async()=>{
  if(!localHost()){say("GitHub Pages cannot access a GPU host directly. Run local_hub.py next to this hub on your home computer.");return}
  $("connect").disabled=true;$("engineStatus").textContent="Checking installed engine models…";
- try{const r=await jsonRequest("./api/engine/models",null,15000);engineModels=(r.models||[]).filter(x=>["turbo","sdxl"].includes(x));$("engine").replaceChildren(new Option("Local illustration · no model download","illustration"));for(const model of engineModels)$("engine").add(new Option(model==="turbo"?"SDXL Turbo · own GPU":"SDXL Base · own GPU",model));$("engineStatus").textContent=engineModels.length?"Installed model catalog retrieved. Choose a model to test generation.":"Engine reachable, but no cached image model is listed.";if(engineModels.length)$("hostStatus").textContent="Local bridge · model catalog connected";syncEngine()}catch(e){engineModels=[];$("engine").replaceChildren(new Option("Local illustration · no model download","illustration"));syncEngine();$("engineStatus").textContent=e.message+" Start local_hub.py and your Aiden Engine API."}
+ try{const r=await jsonRequest("./api/engine/models",null,15000);engineModels=(r.models||[]).filter(x=>["turbo","sdxl"].includes(x));$("engine").replaceChildren(new Option("Vision Mini · trained neural landscapes","vision-mini"),new Option("Local illustration · no model download","illustration"));for(const model of engineModels)$("engine").add(new Option(model==="turbo"?"SDXL Turbo · own GPU":"SDXL Base · own GPU",model));$("engineStatus").textContent=engineModels.length?"Installed model catalog retrieved. Choose a model to test generation.":"Engine reachable, but no cached image model is listed.";if(engineModels.length)$("hostStatus").textContent="Local bridge · model catalog connected";syncEngine()}catch(e){engineModels=[];$("engine").replaceChildren(new Option("Vision Mini · trained neural landscapes","vision-mini"),new Option("Local illustration · no model download","illustration"));syncEngine();$("engineStatus").textContent=e.message+" Start local_hub.py and your Aiden Engine API."}
  finally{$("connect").disabled=false}
 };
-function syncEngine(){const model=$("engine").value,neural=model!=="illustration",turbo=model==="turbo";$("neuralControls").hidden=!neural;$("size").disabled=turbo;$("steps").max=turbo?8:40;$("guidance").disabled=turbo;$("negative").disabled=turbo;if(turbo){$("size").value="512x512";$("steps").value=4;$("guidance").value=0;$("negative").value=""}else if(neural){$("steps").value=25;$("guidance").value=5}$("outputSize").textContent=neural?$("size").value.replace("x"," × ")+" PNG":"768 × 512 PNG";$("generationNote").textContent=neural?"Your prompt is sent only to the local GPU bridge. Generation may take time.":"Procedural illustrations support trees, forests, mountains, sunsets and sunrises. This is not a neural model."}
+function syncEngine(){const model=$("engine").value,mini=model==="vision-mini",neural=["turbo","sdxl"].includes(model),turbo=model==="turbo";$("neuralControls").hidden=!neural;$("size").disabled=turbo;$("steps").max=turbo?8:40;$("guidance").disabled=turbo;$("negative").disabled=turbo;if(turbo){$("size").value="512x512";$("steps").value=4;$("guidance").value=0;$("negative").value=""}else if(neural){$("steps").value=25;$("guidance").value=5}$("outputSize").textContent=neural?$("size").value.replace("x"," × ")+" PNG":mini?"768 × 512 PNG · 96 × 64 native":"768 × 512 PNG";$("generationNote").textContent=neural?"Your prompt is sent only to the local GPU bridge. Generation may take time.":mini?"Vision Mini predicts pixels using trained weights. Supported: tree, forest, mountains, sunset; day, dusk or night. Not photorealistic.":"Procedural illustrations support trees, forests, mountains, sunsets and sunrises. This is not a neural model."}
 $("engine").onchange=syncEngine;$("size").onchange=()=>{$("outputSize").textContent=$("size").value.replace("x"," × ")+" PNG"};
 $("generateForm").onsubmit=async e=>{
  e.preventDefault();if(working)return;const prompt=$("prompt").value.trim(),model=$("engine").value;if(!prompt)return;const seed=$("seed").value===""?crypto.getRandomValues(new Uint32Array(1))[0]:Number($("seed").value);if(!Number.isInteger(seed)||seed<0||seed>4294967295){say("Choose a seed from 0 to 4294967295.");return}
  working=true;$("generate").disabled=$("engine").disabled=$("connect").disabled=true;$("generate").textContent="Generating…";$("previewType").textContent="Generating";render();
  try{
   let blob,method;
-  if(model==="illustration"){const s=AidenBrowserImages.scene(prompt);if(!s)throw Error("Try a tree, pine forest, mountains, sunset or sunrise. This procedural tool cannot draw arbitrary prompts.");const data=AidenBrowserImages.render(s,prompt+" #"+seed);blob=new Blob([Uint8Array.from(atob(data.slice(data.indexOf(",")+1)),c=>c.charCodeAt(0))],{type:"image/png"});method="Procedural illustration"}
+  if(model==="vision-mini"){
+   if(!globalThis.AidenVisionMini)throw Error("Vision Mini module missing. Upload all upgrade files.");
+   $("previewType").textContent="Loading trained model";
+   const result=await AidenVisionMini.generate(prompt,seed),data=result.png;
+   blob=new Blob([Uint8Array.from(atob(data.slice(data.indexOf(",")+1)),c=>c.charCodeAt(0))],{type:"image/png"});
+   method="Vision Mini · "+result.spec.subject+" / "+result.spec.time;
+  }else if(model==="illustration"){const s=AidenBrowserImages.scene(prompt);if(!s)throw Error("Try a tree, pine forest, mountains, sunset or sunrise. This procedural tool cannot draw arbitrary prompts.");const data=AidenBrowserImages.render(s,prompt+" #"+seed);blob=new Blob([Uint8Array.from(atob(data.slice(data.indexOf(",")+1)),c=>c.charCodeAt(0))],{type:"image/png"});method="Procedural illustration"}
   else{if(!localHost()||!engineModels.includes(model))throw Error("Connect the local GPU engine first.");const r=await jsonRequest("./api/engine/generate",{model,prompt,seed,size:$("size").value,steps:Number($("steps").value),guidance:Number($("guidance").value),negative:$("negative").value},640000);if(typeof r.b64_json!=="string"||r.b64_json.length>12*1024*1024)throw Error("Invalid engine image.");const bytes=Uint8Array.from(atob(r.b64_json),c=>c.charCodeAt(0));blob=new Blob([bytes]);method=model==="turbo"?"SDXL Turbo · own GPU":"SDXL Base · own GPU"}
   const rec=await addImage(blob,prompt,prompt,method,seed);preview(rec);say("Image saved to your device library.");
  }catch(err){$("previewType").textContent=latest?latest.method:"Ready";fail(err)}
  finally{working=false;$("generate").disabled=$("engine").disabled=$("connect").disabled=false;$("generate").textContent="Generate image";render()}
 };
-(async()=>{if(localHost())$("hostStatus").textContent="Local test · device mode";try{db=await openDB();await refreshLocal()}catch(e){fail(e);$("storageStatus").textContent="Device storage unavailable.";$("generate").disabled=$("addModel").disabled=$("imageUpload").disabled=true}await loadCatalog()})();
+async function showVisionModels(){
+ const panel=$("visionModels"),status=$("visionCatalogStatus");if(!panel||!status)return;
+ try{
+  const m=await AidenVisionMini.catalog();panel.replaceChildren();
+  for(const r of m.models){
+   const item=el("article",undefined,"model-item"),body=el("div");
+   body.append(el("h3",r.id),el("p",C.bytesLabel(r.bytes)+" · "+r.training.samples+" training scenes · quantized weights"));
+   const row=el("div",undefined,"actions"),downloadLink=el("a","Download weights","button secondary");downloadLink.href=new URL(r.weight_file,location.href).href;downloadLink.download=r.weight_file;
+   row.append(btn("Use model",()=>{$("engine").value="vision-mini";syncEngine();$("prompt").value=r.subject==="sunset"?"Sunset":"A "+r.subject+" at dusk";if(r.subject==="mountains")$("prompt").value="Mountains at dusk";view("create");$("prompt").focus()}),downloadLink);
+   item.append(body,row);panel.append(item);
+  }
+  status.textContent="Catalog verified. Each model's SHA-256 is checked before on-device inference.";
+ }catch(e){status.textContent="Model catalog unavailable: "+e.message}
+}
+(async()=>{syncEngine();showVisionModels();if(localHost())$("hostStatus").textContent="Local test · device mode";try{db=await openDB();await refreshLocal()}catch(e){fail(e);$("storageStatus").textContent="Device storage unavailable.";$("generate").disabled=$("addModel").disabled=$("imageUpload").disabled=true}await loadCatalog()})();
