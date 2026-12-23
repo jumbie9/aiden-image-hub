@@ -1,0 +1,20 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),C=require("../hub-core.js");
+(async()=>{
+ const dir=path.resolve(__dirname,".."),pub=C.normalizeCatalog(JSON.parse(fs.readFileSync(path.join(dir,"public-catalog.json"),"utf8")));
+ assert.equal(pub.images.length,1);assert.equal(pub.models.length,1);
+ for(const x of [...pub.images,...pub.models])assert.equal(fs.statSync(path.join(dir,x.path)).size,x.bytes);
+ assert.equal(C.url("javascript:alert(1)"),null);assert.equal(C.url("https://user:pass@test.com/a"),null);assert.equal(C.url("https://example.com/a?token=secret"),null);
+ assert.equal(C.url("https://github.com/example/project/releases/download/v1/model.onnx"),"https://github.com/example/project/releases/download/v1/model.onnx");
+ assert.throws(()=>C.makePath("image","a".repeat(32),"virus.svg"));
+ assert.throws(()=>C.normalizeCatalog({schema:1,images:[{id:"a".repeat(32),name:"x",path:"../private.png"}],models:[]}));
+ const id="a".repeat(32),blob=new Blob([new Uint8Array([137,80,78,71,13,10,26,10])]),draft={kind:"image",id,name:"New image",path:C.makePath("image",id,"new.png"),blob,bytes:blob.size};
+ assert.equal(C.imageType(new Uint8Array(await blob.arrayBuffer())),"image/png");
+ const id2="b".repeat(32),link={kind:"model",id:id2,name:"Large model link",url:"https://example.com/model.safetensors",format:"SafeTensors",license:"Test"};
+ const pack=C.merge(pub,[draft,link]);assert.equal(pack.count,2);assert.equal(pack.catalog.images.length,2);assert.equal(pack.catalog.models.length,2);assert.equal(pack.files.length,2);assert.equal(C.merge(pack.catalog,[draft,link]).count,0);
+ assert.throws(()=>C.merge(pub,[{...draft,blob:null}]));
+ assert.throws(()=>C.normalizeCatalog({...pub,images:[...pub.images,...pub.images]}));
+ assert.equal(C.crc32(new TextEncoder().encode("123456789")),0xcbf43926);
+ const zip=await C.zip(pack.files);fs.writeFileSync(process.argv[2]||"/tmp/aiden-hub-publication-test.zip",Buffer.from(await zip.arrayBuffer()));
+ await assert.rejects(C.zip([{name:"../escape",data:blob}]));
+ console.log("PASS: public demo assets, path validation, HTTPS model link validation, catalog merge, staged records, binary checks, ZIP CRC and traversal rejection.");
+})().catch(e=>{console.error(e);process.exitCode=1});

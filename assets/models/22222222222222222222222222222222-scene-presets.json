@@ -1,0 +1,22 @@
+{
+  "name": "Aiden landscape procedural scene presets",
+  "version": "1.0",
+  "runtime": "browser_images.js",
+  "type": "reference configuration, not neural weights",
+  "subjects": [
+    "tree",
+    "trees",
+    "forest",
+    "mountain",
+    "mountains",
+    "sunset",
+    "sunrise"
+  ],
+  "examples": [
+    "An autumn tree",
+    "A pine forest at night",
+    "Mountains at sunrise"
+  ],
+  "width": 768,
+  "height": 512
+}
